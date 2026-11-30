@@ -6,6 +6,7 @@ import { Product } from '../models/product.model';
 import { ProductCardData } from '../models/product-card-data.model';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import { getDefaultCategoryImage } from './category.service';
+import { environment } from '../../../environments/environment';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -191,6 +192,10 @@ export class ProductService {
     if (img && !img.startsWith('http') && !img.startsWith('data:') && !img.startsWith('/')) {
       img = '/' + img;
     }
+    if (img && img.startsWith('/uploads/')) {
+      const backendOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+      img = `${backendOrigin}${img}`;
+    }
     const finalImg = img || fallbackImg;
 
     const parsedStock = (p.stock_quantity !== undefined && p.stock_quantity !== null && String(p.stock_quantity).trim() !== '')
@@ -199,13 +204,18 @@ export class ProductService {
     const inStock = Boolean(p.in_stock !== 0 && p.inStock !== false && parsedStock > 0);
     const isActive = Boolean(p.is_active !== 0 && p.is_active !== false && p.isActive !== false && p.available !== false);
 
+    const backendOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
     const imagesList = Array.isArray(p.images) && p.images.length > 0
       ? p.images.map((i: string) => {
           let url = String(i).trim();
           if (url.includes('1611591475140') || url.includes('be38b794ff8d')) {
             url = '/assets/images/occasion-festive.webp';
           }
-          return (url.startsWith('http') || url.startsWith('data:') || url.startsWith('/') ? url : '/' + url);
+          let formatted = (url.startsWith('http') || url.startsWith('data:') || url.startsWith('/') ? url : '/' + url);
+          if (formatted.startsWith('/uploads/')) {
+            formatted = `${backendOrigin}${formatted}`;
+          }
+          return formatted;
         })
       : [finalImg];
 

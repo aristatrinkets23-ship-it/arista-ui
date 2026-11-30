@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { API_ENDPOINTS } from '../../core/constants/api-endpoints';
 import { SettingsService } from '../../core/services/settings.service';
+import { environment } from '../../../environments/environment';
 import { compressAndConvertToWebP } from '../../core/utils/image-utils';
 import { AppDateTimePipe } from '../../shared/pipes/date-time.pipe';
 
@@ -151,7 +152,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
                     {{ (categoryCurrentPage - 1) * categoryPageSize + i + 1 }}
                   </td>
                   <td>
-                    <img [src]="cat.image" [alt]="cat.name" (error)="onTableImageError($event)" class="table-thumb" style="width: 54px; height: 54px; object-fit: cover; border-radius: 8px;" />
+                    <img [src]="resolveImageUrl(cat.image)" [alt]="cat.name" (error)="onTableImageError($event)" class="table-thumb" style="width: 54px; height: 54px; object-fit: cover; border-radius: 8px;" />
                   </td>
                   <td>
                     <strong>{{ cat.name }}</strong>
@@ -752,7 +753,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
                 <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
                   <ng-container *ngFor="let prod of products">
                     <div *ngIf="prod.badge === 'NEW' || prod.badge === 'NEW ARRIVAL'" style="flex: 0 0 60px; text-align: center;">
-                      <img [src]="prod.image" [alt]="prod.name" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #E0D6C8;" (error)="onImageError($event)" />
+                      <img [src]="resolveImageUrl(prod.image)" [alt]="prod.name" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #E0D6C8;" (error)="onImageError($event)" />
                       <div style="font-size: 0.7rem; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 60px; margin-top: 2px;">{{ prod.name }}</div>
                     </div>
                   </ng-container>
@@ -785,7 +786,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
                 <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
                   <ng-container *ngFor="let prod of products">
                     <div *ngIf="prod.badge === 'BESTSELLER' || prod.badge === 'HOT'" style="flex: 0 0 60px; text-align: center;">
-                      <img [src]="prod.image" [alt]="prod.name" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #E0D6C8;" (error)="onImageError($event)" />
+                      <img [src]="resolveImageUrl(prod.image)" [alt]="prod.name" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #E0D6C8;" (error)="onImageError($event)" />
                       <div style="font-size: 0.7rem; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 60px; margin-top: 2px;">{{ prod.name }}</div>
                     </div>
                   </ng-container>
@@ -1252,7 +1253,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
             <span class="preview-label">Storefront Poster Preview:</span>
             <div class="preview-img-container" style="aspect-ratio: 16/9; max-width: 380px;">
               <img
-                [src]="editingCategory.image || defaultImage"
+                [src]="resolveImageUrl(editingCategory.image)"
                 (error)="onPreviewImageError($event)"
                 alt="Category Edit Preview"
                 class="preview-img"
@@ -1551,7 +1552,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
             <span class="preview-label">Selected Poster Preview:</span>
             <div class="preview-img-container" style="aspect-ratio: 16/9; max-width: 380px;">
               <img
-                [src]="newCategory.image"
+                [src]="resolveImageUrl(newCategory.image)"
                 (error)="onPreviewImageError($event)"
                 alt="Category Poster Preview"
                 class="preview-img"
@@ -4145,6 +4146,21 @@ export class AdminComponent implements OnInit {
 
   onLogout(): void {
     this.openLogoutModal();
+  }
+
+  resolveImageUrl(url: string | null | undefined): string {
+    if (!url || typeof url !== 'string' || !url.trim()) {
+      return this.defaultImage;
+    }
+    const trimmed = url.trim();
+    if (trimmed.startsWith('data:image') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/uploads/')) {
+      const backendOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+      return `${backendOrigin}${trimmed}`;
+    }
+    return trimmed;
   }
 
   onTableImageError(event: Event): void {
