@@ -4,6 +4,7 @@ import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
 import { map, tap, catchError, shareReplay } from 'rxjs/operators';
 import { Category } from '../models/category.model';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
+import { environment } from '../../../environments/environment';
 
 export function getDefaultCategoryImage(nameOrSlug?: string): string {
   if (!nameOrSlug) return '/assets/images/placeholder-jewellery.svg';
@@ -110,16 +111,27 @@ export class CategoryService {
     if (img && !img.startsWith('http') && !img.startsWith('data:') && !img.startsWith('/')) {
       img = '/' + img;
     }
+    if (img && img.startsWith('/uploads/')) {
+      const backendOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+      img = `${backendOrigin}${img}`;
+    }
+
+    const finalImg = img || fallbackImg;
+    let hero = c.hero_banner || c.heroBanner || finalImg;
+    if (hero && hero.startsWith('/uploads/')) {
+      const backendOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+      hero = `${backendOrigin}${hero}`;
+    }
 
     return {
       id: c.id,
       name: c.name || '',
       slug: c.slug || '',
       description: c.description || '',
-      image: img || fallbackImg,
+      image: finalImg,
       itemCount: Number(c.item_count !== undefined ? c.item_count : (c.itemCount || 0)),
       featured: Boolean(c.featured !== undefined ? c.featured : true),
-      heroBanner: c.hero_banner || c.heroBanner || img || fallbackImg
+      heroBanner: hero
     };
   }
 }
