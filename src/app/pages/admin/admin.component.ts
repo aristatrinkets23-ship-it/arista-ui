@@ -550,6 +550,9 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
                       <span *ngIf="(order.order_status || order.status) === 'CANCELLED'">✕ {{ (order.cancelled_at || order.ordered_at) | appDateTime }}</span>
                       <span *ngIf="(order.order_status || order.status) === 'PENDING'">📅 {{ (order.created_at || order.ordered_at) | appDateTime }}</span>
                     </div>
+                    <div *ngIf="order.courier_name" style="font-size: 0.68rem; color: #5B4636; margin-top: 3px; font-weight: 600;">
+                      📦 {{ order.courier_name }}
+                    </div>
 
                     <!-- Customer Cancellation Reason Tag -->
                     <div *ngIf="(order.order_status || order.status) === 'CANCELLED' && (order.cancellation_reason || order.cancellationReason)"
@@ -565,7 +568,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
                   </td>
                   <td>
                     <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
-                      <button type="button" class="btn-compact-action" (click)="selectedOrderForDetails = order">
+                      <button type="button" class="btn-compact-action" (click)="selectedOrderForDetails = order; editingOrderShipping = null">
                         📦 Items ({{ (order.items?.length || 0) }})
                       </button>
                       <a
@@ -1779,6 +1782,41 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
           <div *ngIf="pendingOrderStatusChange.targetStatus === 'DELIVERED' && (pendingOrderStatusChange.order.payment_method === 'COD' || pendingOrderStatusChange.order.paymentMethod === 'COD')" style="margin-top: 10px; padding: 8px 10px; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 6px; font-size: 0.78rem; color: #065F46;">
             💵 <strong>Cash on Delivery:</strong> Marking as Delivered automatically records payment status as <strong>PAID</strong> (revenue collected).
           </div>
+
+          <!-- Shipping Partner & Tracking Input when transitioning to SHIPPED -->
+          <div *ngIf="pendingOrderStatusChange.targetStatus === 'SHIPPED'" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #E2D9CF; display: flex; flex-direction: column; gap: 10px;">
+            <div>
+              <label style="display: block; font-size: 0.74rem; font-weight: 700; color: var(--brand-mocha-brown); margin-bottom: 4px; text-transform: uppercase;">Shipping Partner (Courier)</label>
+              <select
+                [(ngModel)]="pendingOrderStatusChange.courierSelection"
+                name="pendingCourierSelect"
+                style="width: 100%; padding: 8px 10px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.84rem; background: #FFFFFF; color: #333;"
+              >
+                <option value="">-- Select Shipping Partner (Optional) --</option>
+                <option *ngFor="let partner of courierPartners" [value]="partner">{{ partner }}</option>
+              </select>
+            </div>
+            <div *ngIf="pendingOrderStatusChange.courierSelection === 'Other'">
+              <label style="display: block; font-size: 0.74rem; font-weight: 700; color: var(--brand-mocha-brown); margin-bottom: 4px; text-transform: uppercase;">Custom Shipping Partner Name</label>
+              <input
+                type="text"
+                [(ngModel)]="pendingOrderStatusChange.customCourierName"
+                name="pendingCustomCourier"
+                placeholder="e.g. Shree Tirupati Courier, FedEx..."
+                style="width: 100%; padding: 8px 10px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.84rem; background: #FFFFFF; box-sizing: border-box;"
+              />
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.74rem; font-weight: 700; color: var(--brand-mocha-brown); margin-bottom: 4px; text-transform: uppercase;">AWB / Tracking Number</label>
+              <input
+                type="text"
+                [(ngModel)]="pendingOrderStatusChange.trackingCodeInput"
+                name="pendingTrackingCode"
+                placeholder="Enter courier AWB / tracking number..."
+                style="width: 100%; padding: 8px 10px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.84rem; background: #FFFFFF; box-sizing: border-box;"
+              />
+            </div>
+          </div>
         </div>
 
         <div class="modal-actions">
@@ -1802,7 +1840,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
               Placed on {{ (selectedOrderForDetails.created_at || selectedOrderForDetails.ordered_at) | appDateTime }}
             </div>
           </div>
-          <button type="button" class="btn-close" (click)="selectedOrderForDetails = null" title="Close Popup">&times;</button>
+          <button type="button" class="btn-close" (click)="selectedOrderForDetails = null; editingOrderShipping = null" title="Close Popup">&times;</button>
         </div>
 
         <div style="margin-top: 16px;">
@@ -1844,6 +1882,48 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
             </div>
             <div *ngIf="selectedOrderForDetails.paid_at || selectedOrderForDetails.paidAt">
               <strong>Paid At:</strong> {{ (selectedOrderForDetails.paid_at || selectedOrderForDetails.paidAt) | appDateTime }}
+            </div>
+            <div *ngIf="selectedOrderForDetails.courier_name || selectedOrderForDetails.tracking_code" style="margin-top: 4px; padding-top: 8px; border-top: 1px dashed #E2D9CF; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+              <span *ngIf="selectedOrderForDetails.courier_name"><strong>🚚 Shipping Partner:</strong> {{ selectedOrderForDetails.courier_name }}</span>
+              <span *ngIf="selectedOrderForDetails.tracking_code"><strong>Tracking / AWB:</strong> <code style="background: #FFF; padding: 2px 6px; border-radius: 3px; font-weight: 700;">{{ selectedOrderForDetails.tracking_code }}</code></span>
+            </div>
+          </div>
+
+          <!-- Inline Shipping Partner & Tracking Editor in Order Details -->
+          <div *ngIf="(selectedOrderForDetails.order_status || selectedOrderForDetails.status) !== 'CANCELLED'" style="background: #FFFFFF; border: 1px solid var(--color-border); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong style="font-size: 0.8rem; color: var(--brand-mocha-brown); text-transform: uppercase; letter-spacing: 0.5px;">🚚 Shipping &amp; Tracking Info</strong>
+              <button
+                *ngIf="!editingOrderShipping"
+                type="button"
+                (click)="startEditOrderShipping(selectedOrderForDetails)"
+                style="background: none; border: 1px solid #D6CCC2; border-radius: 6px; padding: 4px 10px; font-size: 0.74rem; font-weight: 600; color: var(--brand-mocha-brown); cursor: pointer; min-height: auto; min-width: auto;"
+              >
+                {{ selectedOrderForDetails.courier_name ? 'Edit Shipping Partner' : '+ Assign Shipping Partner' }}
+              </button>
+            </div>
+            <div *ngIf="editingOrderShipping" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end;">
+              <div>
+                <label style="display: block; font-size: 0.72rem; font-weight: 700; color: #666; margin-bottom: 3px;">Shipping Partner</label>
+                <select [(ngModel)]="editingOrderShipping.courierSelection" name="detailCourierSelect" style="width: 100%; padding: 7px 9px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.82rem; background: #FFF;">
+                  <option value="">-- Select Partner --</option>
+                  <option *ngFor="let partner of courierPartners" [value]="partner">{{ partner }}</option>
+                </select>
+              </div>
+              <div *ngIf="editingOrderShipping.courierSelection === 'Other'">
+                <label style="display: block; font-size: 0.72rem; font-weight: 700; color: #666; margin-bottom: 3px;">Custom Partner Name</label>
+                <input type="text" [(ngModel)]="editingOrderShipping.customCourierName" name="detailCustomCourier" placeholder="Courier name..." style="width: 100%; padding: 7px 9px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.82rem; box-sizing: border-box;" />
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.72rem; font-weight: 700; color: #666; margin-bottom: 3px;">AWB / Tracking No.</label>
+                <input type="text" [(ngModel)]="editingOrderShipping.trackingCode" name="detailTrackingCode" placeholder="AWB / tracking code..." style="width: 100%; padding: 7px 9px; border: 1px solid #D6CCC2; border-radius: 6px; font-size: 0.82rem; box-sizing: border-box;" />
+              </div>
+              <div style="display: flex; gap: 8px; grid-column: 1 / -1; justify-content: flex-end; margin-top: 4px;">
+                <button type="button" (click)="editingOrderShipping = null" style="background: #F3F4F6; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.78rem; font-weight: 600; color: #4B5563; cursor: pointer; min-height: auto; min-width: auto;">Cancel</button>
+                <button type="button" (click)="saveOrderShippingDetails(selectedOrderForDetails)" [disabled]="isSavingOrderShipping" style="background: var(--brand-mocha-brown); border: none; border-radius: 6px; padding: 6px 14px; font-size: 0.78rem; font-weight: 600; color: #FFF; cursor: pointer; min-height: auto; min-width: auto;">
+                  {{ isSavingOrderShipping ? 'Saving...' : 'Save Shipping Info' }}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1918,7 +1998,7 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
           >
             📄 Download Official Tax Invoice (PDF)
           </a>
-          <button type="button" class="btn-cancel" (click)="selectedOrderForDetails = null">Close Details</button>
+          <button type="button" class="btn-cancel" (click)="selectedOrderForDetails = null; editingOrderShipping = null">Close Details</button>
         </div>
       </div>
     </div>
@@ -3536,7 +3616,31 @@ export class AdminComponent implements OnInit {
   adminUser: any = null;
   showLogoutModal: boolean = false;
   deleteTarget: { type: 'product' | 'category' | 'user'; id: number | string; name: string } | null = null;
-  pendingOrderStatusChange: { order: any; targetStatus: string; oldStatus: string; selectElem: HTMLSelectElement } | null = null;
+  courierPartners: string[] = [
+    'BlueDart',
+    'Delhivery',
+    'DTDC',
+    'India Post (Speed Post)',
+    'Sequel Logistics',
+    'Ecom Express',
+    'Xpressbees',
+    'Other'
+  ];
+  pendingOrderStatusChange: {
+    order: any;
+    targetStatus: string;
+    oldStatus: string;
+    selectElem: HTMLSelectElement;
+    courierSelection: string;
+    customCourierName: string;
+    trackingCodeInput: string;
+  } | null = null;
+  editingOrderShipping: {
+    courierSelection: string;
+    customCourierName: string;
+    trackingCode: string;
+  } | null = null;
+  isSavingOrderShipping: boolean = false;
 
   editingProduct: any = null;
   editSuccessMessage: string = '';
@@ -3755,6 +3859,69 @@ export class AdminComponent implements OnInit {
     this.loadAdminOrders(1);
   }
 
+  private parseCourierSelection(existingCourier: string | null | undefined): { courierSelection: string; customCourierName: string } {
+    const clean = (existingCourier || '').trim();
+    if (!clean) return { courierSelection: '', customCourierName: '' };
+    const matched = this.courierPartners.find(p => p !== 'Other' && p.toLowerCase() === clean.toLowerCase());
+    if (matched) return { courierSelection: matched, customCourierName: '' };
+    return { courierSelection: 'Other', customCourierName: clean };
+  }
+
+  startEditOrderShipping(order: any): void {
+    const parsed = this.parseCourierSelection(order?.courier_name || order?.courierName);
+    this.editingOrderShipping = {
+      courierSelection: parsed.courierSelection,
+      customCourierName: parsed.customCourierName,
+      trackingCode: (order?.tracking_code || order?.trackingCode || '').trim()
+    };
+  }
+
+  async saveOrderShippingDetails(order: any): Promise<void> {
+    if (!order || !this.editingOrderShipping || this.isSavingOrderShipping) return;
+    const orderId = order.id || order.order_number;
+    if (!orderId) return;
+
+    const finalCourierName = this.editingOrderShipping.courierSelection === 'Other'
+      ? this.editingOrderShipping.customCourierName.trim()
+      : this.editingOrderShipping.courierSelection.trim();
+    const finalTrackingCode = this.editingOrderShipping.trackingCode.trim();
+    const currentStatus = order.order_status || order.status || 'PROCESSING';
+
+    this.isSavingOrderShipping = true;
+    try {
+      const token = this.authService.getToken();
+      const res = await fetch(API_ENDPOINTS.ADMIN.ORDER_STATUS(orderId), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          status: currentStatus,
+          orderStatus: currentStatus,
+          courierName: finalCourierName,
+          trackingCode: finalTrackingCode
+        })
+      });
+      const data = await res.json();
+      if (this.checkAuthError(res, data)) return;
+
+      if (data && data.success) {
+        order.courier_name = data.data?.courierName ?? (finalCourierName || null);
+        order.tracking_code = data.data?.trackingCode ?? (finalTrackingCode || null);
+        this.editingOrderShipping = null;
+        this.showToast('Shipping partner & tracking details updated!', 'success');
+      } else {
+        this.showToast(data?.message || 'Failed to update shipping details.', 'error');
+      }
+    } catch (err) {
+      this.showToast('Failed to save shipping details.', 'error');
+    } finally {
+      this.isSavingOrderShipping = false;
+      this.cdr.detectChanges();
+    }
+  }
+
   promptChangeOrderStatus(order: any, event: Event): void {
     const selectElem = event.target as HTMLSelectElement;
     const targetStatus = selectElem.value;
@@ -3765,11 +3932,16 @@ export class AdminComponent implements OnInit {
     // Revert visual selection back to old status until user confirms in modal
     selectElem.value = oldStatus;
 
+    const parsedCourier = this.parseCourierSelection(order?.courier_name || order?.courierName);
+
     this.pendingOrderStatusChange = {
       order,
       targetStatus,
       oldStatus,
-      selectElem
+      selectElem,
+      courierSelection: parsedCourier.courierSelection,
+      customCourierName: parsedCourier.customCourierName,
+      trackingCodeInput: (order?.tracking_code || order?.trackingCode || '').trim()
     };
     this.cdr.detectChanges();
   }
@@ -3785,11 +3957,21 @@ export class AdminComponent implements OnInit {
   async confirmOrderStatusChange(): Promise<void> {
     if (!this.pendingOrderStatusChange) return;
 
-    const { order, targetStatus, selectElem } = this.pendingOrderStatusChange;
+    const { order, targetStatus, selectElem, courierSelection, customCourierName, trackingCodeInput } = this.pendingOrderStatusChange;
     this.pendingOrderStatusChange = null;
 
     const orderId = order.id || order.order_number;
     if (!orderId) return;
+
+    const finalCourierName = courierSelection === 'Other'
+      ? customCourierName.trim()
+      : courierSelection.trim();
+
+    const bodyPayload: any = { status: targetStatus, orderStatus: targetStatus };
+    if (targetStatus === 'SHIPPED') {
+      bodyPayload.courierName = finalCourierName;
+      bodyPayload.trackingCode = trackingCodeInput.trim();
+    }
 
     try {
       const token = this.authService.getToken();
@@ -3799,12 +3981,16 @@ export class AdminComponent implements OnInit {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ status: targetStatus, orderStatus: targetStatus })
+        body: JSON.stringify(bodyPayload)
       });
       const data = await res.json();
       if (data && data.success) {
         order.order_status = targetStatus;
         order.status = targetStatus;
+        if (targetStatus === 'SHIPPED') {
+          order.courier_name = data.data?.courierName ?? (finalCourierName || order.courier_name || null);
+          order.tracking_code = data.data?.trackingCode ?? (trackingCodeInput.trim() || order.tracking_code || null);
+        }
         if (data.data?.paymentStatus) {
           order.payment_status = data.data.paymentStatus;
           order.paymentStatus = data.data.paymentStatus;

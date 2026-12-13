@@ -552,15 +552,17 @@ import { API_ENDPOINTS } from '../../core/constants/api-endpoints';
                     <span class="cancelled-reason" *ngIf="order.cancellation_reason">Reason: {{ order.cancellation_reason }}</span>
                   </div>
 
-                  <!-- 2. COURIER AWB BANNER (Renders when tracking code is set) -->
-                  <div *ngIf="order.tracking_code && order.tracking_code.trim()" class="courier-tracking-strip">
+                  <!-- 2. COURIER AWB BANNER (Renders when courier partner is assigned or order is shipped/delivered) -->
+                  <div *ngIf="(order.courier_name && order.courier_name.trim()) || ((order.order_status === 'SHIPPED' || order.order_status === 'DELIVERED') && order.tracking_code && order.tracking_code.trim())" class="courier-tracking-strip">
                     <div class="courier-info">
                       <span class="courier-badge">🚚 EXPRESS COURIER</span>
-                      <strong class="courier-name">{{ order.courier_name || 'Delhivery / BlueDart' }}</strong>
-                      <span class="awb-label">AWB No:</span>
-                      <code class="awb-code">{{ order.tracking_code }}</code>
+                      <strong class="courier-name">{{ order.courier_name || 'Insured Express Courier' }}</strong>
+                      <ng-container *ngIf="order.tracking_code && order.tracking_code.trim()">
+                        <span class="awb-label">AWB No:</span>
+                        <code class="awb-code">{{ order.tracking_code }}</code>
+                      </ng-container>
                     </div>
-                    <div class="courier-actions">
+                    <div class="courier-actions" *ngIf="order.tracking_code && order.tracking_code.trim()">
                       <button type="button" class="btn-copy-awb" (click)="copyToClipboard(order.tracking_code, 'AWB Tracking Code copied!')">
                         Copy AWB
                       </button>
