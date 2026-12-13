@@ -3609,12 +3609,9 @@ export class AdminComponent implements OnInit {
     images: [] as string[],
     description: '',
     materialsStr: '18K Warm Gold, Sterling Silver, Rose Gold',
-    careGuide: 'Handle with care. Store in protective velvet pouch after use. Avoid contact with perfumes and hairsprays.',
-    shippingInfo: 'Complimentary insured express delivery within 3-5 business days.',
-    specifications: [
-      { label: 'Craftsmanship', value: 'Demi Fine, Anti Tarnish Finish' },
-      { label: 'Certification', value: 'BIS Hallmarked Gold' }
-    ] as Array<{ label: string, value: string }>
+    careGuide: '',
+    shippingInfo: '',
+    specifications: [] as Array<{ label: string, value: string }>
   };
 
   addSpecificationRow(targetForm: 'new' | 'edit'): void {
@@ -4460,15 +4457,12 @@ export class AdminComponent implements OnInit {
 
     let specsList: Array<{ label: string, value: string }> = [];
     if (Array.isArray(product.specifications) && product.specifications.length > 0) {
-      specsList = product.specifications.map((s: any) => ({
-        label: s.label || s.spec_label || '',
-        value: s.value || s.spec_value || ''
-      }));
-    } else {
-      specsList = [
-        { label: 'Craftsmanship', value: 'Demi Fine, Anti Tarnish Finish' },
-        { label: 'Certification', value: 'BIS Hallmarked Gold' }
-      ];
+      specsList = product.specifications
+        .map((s: any) => ({
+          label: s.label || s.spec_label || '',
+          value: s.value || s.spec_value || ''
+        }))
+        .filter((s: { label: string, value: string }) => s.label.trim() !== '' || s.value.trim() !== '');
     }
 
     const rawStock = (product.stockQuantity !== undefined && product.stockQuantity !== null && product.stockQuantity !== '')
@@ -4495,8 +4489,8 @@ export class AdminComponent implements OnInit {
       isActive: isProductActive,
       description: product.description || '',
       materialsStr: matsStr,
-      careGuide: product.careGuide || product.care_guide || 'Handle with care. Store in protective velvet pouch after use.',
-      shippingInfo: product.shippingInfo || product.shipping_info || 'Complimentary insured express delivery within 3-5 business days.',
+      careGuide: String(product.careGuide ?? product.care_guide ?? '').trim(),
+      shippingInfo: String(product.shippingInfo ?? product.shipping_info ?? '').trim(),
       specifications: specsList
     };
     this.editSuccessMessage = '';
@@ -4606,8 +4600,8 @@ export class AdminComponent implements OnInit {
       image: finalImage,
       images: imagesList,
       materials: materialsArray,
-      careGuide: this.editingProduct.careGuide || '',
-      shippingInfo: this.editingProduct.shippingInfo || '',
+      careGuide: String(this.editingProduct.careGuide || '').trim(),
+      shippingInfo: String(this.editingProduct.shippingInfo || '').trim(),
       specifications: validSpecs
     };
 
@@ -4650,9 +4644,13 @@ export class AdminComponent implements OnInit {
         inStock: isStockValid,
         stockQuantity: stockQty,
         available: isProductActive,
-        isActive: isProductActive
-      };
+        isActive: isProductActive,
+        careGuide: payload.careGuide,
+        shippingInfo: payload.shippingInfo,
+        specifications: validSpecs
+      } as any;
     }
+    this.productService.clearCache();
 
     // CLOSE POPUP MODAL IMMEDIATELY
     this.closeEditModal();
@@ -4750,8 +4748,8 @@ export class AdminComponent implements OnInit {
       image: finalImage,
       images: imagesList,
       materials: materialsArray,
-      careGuide: this.newProduct.careGuide || '',
-      shippingInfo: this.newProduct.shippingInfo || '',
+      careGuide: String(this.newProduct.careGuide || '').trim(),
+      shippingInfo: String(this.newProduct.shippingInfo || '').trim(),
       specifications: validSpecs
     };
 
@@ -5248,12 +5246,9 @@ export class AdminComponent implements OnInit {
       images: [],
       description: '',
       materialsStr: '18K Warm Gold, Sterling Silver, Rose Gold',
-      careGuide: 'Handle with care. Store in protective velvet pouch after use.',
-      shippingInfo: 'Complimentary insured express delivery within 3-5 business days.',
-      specifications: [
-        { label: 'Craftsmanship', value: 'Demi Fine, Anti Tarnish Finish' },
-        { label: 'Certification', value: 'BIS Hallmarked Gold' }
-      ]
+      careGuide: '',
+      shippingInfo: '',
+      specifications: []
     };
     this.newSystemFileName = '';
     this.successMessage = '';

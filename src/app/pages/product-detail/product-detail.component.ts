@@ -174,8 +174,8 @@ import { ChangeDetectorRef } from '@angular/core';
             </div>
 
             <!-- Accordion / Specifications Tabs -->
-            <div class="accordion-box">
-              <div class="acc-item" [class.active]="openAcc === 'spec'">
+            <div class="accordion-box" *ngIf="validSpecifications.length > 0 || hasCareGuide || hasShippingInfo">
+              <div class="acc-item" *ngIf="validSpecifications.length > 0" [class.active]="openAcc === 'spec'">
                 <button type="button" class="acc-header" (click)="toggleAcc('spec')">
                   <span>Product Specifications</span>
                   <span class="acc-icon">+</span>
@@ -184,7 +184,7 @@ import { ChangeDetectorRef } from '@angular/core';
                   <div class="acc-inner">
                     <div class="acc-content">
                       <table class="spec-table">
-                        <tr *ngFor="let spec of product.specifications">
+                        <tr *ngFor="let spec of validSpecifications">
                           <td class="spec-label">{{ spec.label }}</td>
                           <td class="spec-val">{{ spec.value }}</td>
                         </tr>
@@ -194,7 +194,7 @@ import { ChangeDetectorRef } from '@angular/core';
                 </div>
               </div>
 
-              <div class="acc-item" [class.active]="openAcc === 'care'">
+              <div class="acc-item" *ngIf="hasCareGuide" [class.active]="openAcc === 'care'">
                 <button type="button" class="acc-header" (click)="toggleAcc('care')">
                   <span>Care & Maintenance Guide</span>
                   <span class="acc-icon">+</span>
@@ -208,7 +208,7 @@ import { ChangeDetectorRef } from '@angular/core';
                 </div>
               </div>
 
-              <div class="acc-item" [class.active]="openAcc === 'ship'">
+              <div class="acc-item" *ngIf="hasShippingInfo" [class.active]="openAcc === 'ship'">
                 <button type="button" class="acc-header" (click)="toggleAcc('ship')">
                   <span>Insured Shipping & Easy Exchange</span>
                   <span class="acc-icon">+</span>
@@ -819,6 +819,20 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     return targetId ? this.cartService.isInCart(targetId) : false;
   }
 
+  get validSpecifications(): Array<{ label: string; value: string }> {
+    const specs = this.product?.specifications;
+    if (!Array.isArray(specs)) return [];
+    return specs.filter(s => s && String(s.label || '').trim() !== '' && String(s.value || '').trim() !== '');
+  }
+
+  get hasCareGuide(): boolean {
+    return Boolean(this.product?.careGuide && String(this.product.careGuide).trim() !== '');
+  }
+
+  get hasShippingInfo(): boolean {
+    return Boolean(this.product?.shippingInfo && String(this.product.shippingInfo).trim() !== '');
+  }
+
   get productImages(): string[] {
     if (this.product && this.product.images && this.product.images.length > 0) {
       return this.product.images;
@@ -857,6 +871,9 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         if (p) {
           this.product = p;
+          this.openAcc = this.validSpecifications.length > 0
+            ? 'spec'
+            : (this.hasCareGuide ? 'care' : (this.hasShippingInfo ? 'ship' : ''));
           this.currentImageIndex = 0;
           const imgs = this.productImages;
           this.selectedImage = imgs[0] || p.image || '/assets/images/placeholder-jewellery.svg';
