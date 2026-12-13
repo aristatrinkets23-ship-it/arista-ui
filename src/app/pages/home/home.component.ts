@@ -2618,7 +2618,7 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
   featuredProducts: ProductCardData[] = [];
   newArrivals: ProductCardData[] = [];
   bestsellerProducts: ProductCardData[] = [];
-  activeOccasionId = 'wedding';
+  activeOccasionId = 'daily-wear';
   isLoadingCategories: boolean = true;
   isLoadingProducts: boolean = true;
 
@@ -2718,14 +2718,6 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
       description: 'Sleek, lightweight everyday gold & diamond pieces designed for effortless elegance and work-to-dinner style.',
       image: '/assets/images/occasion-daily-wear.webp',
       slug: 'daily-wear'
-    },
-    {
-      id: 'wedding',
-      title: 'Wedding',
-      subtitle: 'Eternal Heirloom Grace',
-      description: 'Heirloom-worthy statements — the pieces you save for the day you want to remember forever.',
-      image: '/assets/images/occasion-wedding.webp',
-      slug: 'wedding'
     },
     {
       id: 'gifting',
