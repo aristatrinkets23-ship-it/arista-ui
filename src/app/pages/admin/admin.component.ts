@@ -210,10 +210,21 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
               <!-- Visibility Filter Dropdown -->
               <div style="display: flex; align-items: center; gap: 6px;">
                 <label style="font-size: 0.78rem; font-weight: 700; color: var(--brand-mocha-brown);">Visibility Filter:</label>
-                <select [(ngModel)]="productFilterVisibility" (change)="productCurrentPage = 1" style="padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); font-size: 0.82rem; font-weight: 600; color: var(--brand-mocha-brown); background: #FFFFFF;">
+                <select [(ngModel)]="productFilterVisibility" (change)="onProductFilterChange()" style="padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); font-size: 0.82rem; font-weight: 600; color: var(--brand-mocha-brown); background: #FFFFFF;">
                   <option value="all">All Products ({{ products.length }})</option>
                   <option value="active">🟢 Active Only ({{ activeProductsCount }})</option>
                   <option value="inactive">🔴 Hidden / Inactive Only ({{ inactiveProductsCount }})</option>
+                </select>
+              </div>
+
+              <!-- Category Filter Dropdown -->
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--brand-mocha-brown);">Category Filter:</label>
+                <select [(ngModel)]="productFilterCategory" (change)="onProductFilterChange()" style="padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); font-size: 0.82rem; font-weight: 600; color: var(--brand-mocha-brown); background: #FFFFFF;">
+                  <option value="all">All Categories ({{ products.length }})</option>
+                  <option *ngFor="let cat of categories" [value]="cat.name">
+                    {{ cat.name }} ({{ getCategoryProductCount(cat.name) }})
+                  </option>
                 </select>
               </div>
             </div>
@@ -240,7 +251,15 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
               <tbody>
                 <tr *ngIf="filteredProducts.length === 0">
                   <td colspan="9" style="text-align: center; padding: 36px; color: #7A6658;">
-                    No products found matching the selected visibility filter. Click <strong>+ Add New Jewellery Piece</strong> above to create a product.
+                    No products found matching the selected filters.
+                    <button
+                      *ngIf="productFilterVisibility !== 'all' || productFilterCategory !== 'all'"
+                      type="button"
+                      (click)="resetProductFilters()"
+                      style="margin-left: 8px; background: none; border: none; color: var(--brand-mocha-brown); text-decoration: underline; font-weight: 700; cursor: pointer; min-height: auto; min-width: auto;"
+                    >
+                      Reset Filters
+                    </button>
                   </td>
                 </tr>
                 <tr *ngFor="let item of pagedProducts; let i = index">
@@ -297,11 +316,11 @@ const DEFAULT_FALLBACK_IMAGE = '/assets/images/placeholder-jewellery.svg';
           </div>
 
           <!-- Pagination Controls for Products -->
-          <div *ngIf="products.length > 0" class="pagination-bar">
+          <div *ngIf="filteredProducts.length > 0" class="pagination-bar">
             <div class="pagination-info">
               Showing <strong>{{ (productCurrentPage - 1) * productPageSize + 1 }}</strong> to
-              <strong>{{ getMin(productCurrentPage * productPageSize, products.length) }}</strong> of
-              <strong>{{ products.length }}</strong> products
+              <strong>{{ getMin(productCurrentPage * productPageSize, filteredProducts.length) }}</strong> of
+              <strong>{{ filteredProducts.length }}</strong> products
             </div>
             <div class="pagination-controls">
               <div class="page-size-selector">
@@ -3397,6 +3416,7 @@ export class AdminComponent implements OnInit {
   productPageSize: number = 10;
 
   productFilterVisibility: string = 'all';
+  productFilterCategory: string = 'all';
 
   get activeProductsCount(): number {
     return (this.products || []).filter(p => p.available !== false && (p as any).isActive !== false).length;
@@ -3406,13 +3426,37 @@ export class AdminComponent implements OnInit {
     return (this.products || []).filter(p => p.available === false || (p as any).isActive === false).length;
   }
 
+  getCategoryProductCount(categoryName: string): number {
+    if (!categoryName) return 0;
+    const target = categoryName.trim().toLowerCase();
+    return (this.products || []).filter(p => (p.category || '').trim().toLowerCase() === target).length;
+  }
+
+  onProductFilterChange(): void {
+    this.productCurrentPage = 1;
+  }
+
+  resetProductFilters(): void {
+    this.productFilterVisibility = 'all';
+    this.productFilterCategory = 'all';
+    this.productCurrentPage = 1;
+  }
+
   get filteredProducts(): ProductCardData[] {
+    let list = this.products || [];
+
     if (this.productFilterVisibility === 'active') {
-      return (this.products || []).filter(p => p.available !== false && (p as any).isActive !== false);
+      list = list.filter(p => p.available !== false && (p as any).isActive !== false);
     } else if (this.productFilterVisibility === 'inactive') {
-      return (this.products || []).filter(p => p.available === false || (p as any).isActive === false);
+      list = list.filter(p => p.available === false || (p as any).isActive === false);
     }
-    return this.products || [];
+
+    if (this.productFilterCategory && this.productFilterCategory !== 'all') {
+      const targetCat = this.productFilterCategory.trim().toLowerCase();
+      list = list.filter(p => (p.category || '').trim().toLowerCase() === targetCat);
+    }
+
+    return list;
   }
 
   get pagedProducts(): ProductCardData[] {
@@ -3447,8 +3491,10 @@ export class AdminComponent implements OnInit {
 
     product.available = newStatus;
     product.isActive = newStatus;
+    if (this.productCurrentPage > this.productTotalPages) {
+      this.productCurrentPage = this.productTotalPages;
+    }
 
-    
     this.showToast(`Product "${product.name}" is now ${actionLabel}.`, 'success');
     this.cdr.detectChanges();
   }
@@ -3896,6 +3942,9 @@ export class AdminComponent implements OnInit {
           }
         });
         this.products = Array.from(uniqueProdsMap.values());
+        if (this.productCurrentPage > this.productTotalPages) {
+          this.productCurrentPage = this.productTotalPages;
+        }
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -3908,6 +3957,14 @@ export class AdminComponent implements OnInit {
     this.categoryService.getCategories(true).subscribe({
       next: (cats) => {
         this.categories = cats;
+        if (this.productFilterCategory !== 'all') {
+          const targetCat = this.productFilterCategory.trim().toLowerCase();
+          const stillExists = cats.some(c => c.name.trim().toLowerCase() === targetCat);
+          if (!stillExists) {
+            this.productFilterCategory = 'all';
+            this.productCurrentPage = 1;
+          }
+        }
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -4953,7 +5010,10 @@ export class AdminComponent implements OnInit {
       }
 
       this.products = this.products.filter(p => String(p.id) !== targetStr);
-            this.showToast(`Jewellery product "${name}" deleted from catalog.`, 'success');
+      if (this.productCurrentPage > this.productTotalPages) {
+        this.productCurrentPage = this.productTotalPages;
+      }
+      this.showToast(`Jewellery product "${name}" deleted from catalog.`, 'success');
       this.loadAdminProducts();
       this.loadAdminCategories();
       this.cdr.detectChanges();
