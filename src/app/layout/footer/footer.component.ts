@@ -139,7 +139,7 @@ import { NewsletterService } from '../../core/services/newsletter.service';
       <div class="copyright-bar">
         <div class="container copyright-content">
           <p class="copyright-text">&copy; 2026 {{ storeSettings?.companyName || 'Arista Trinkets Fine Jewellery' }}. All rights reserved.</p>
-          <p class="developed-by">Developed by <span>Syncura Solutions</span></p>
+          <p class="developed-by">Developed by Syncura Solutions</p>
           <div class="legal-links">
             <a routerLink="/privacy">Privacy Policy</a>
             <span class="separator">&bull;</span>
@@ -374,11 +374,6 @@ import { NewsletterService } from '../../core/services/newsletter.service';
       color: #9C8C80;
       text-align: center;
       white-space: nowrap;
-    }
-
-    .developed-by span {
-      color: #CFA874;
-      font-weight: 600;
     }
 
     .legal-links {
